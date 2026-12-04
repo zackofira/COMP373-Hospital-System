@@ -1,6 +1,13 @@
-import java.util.EventListener;
-import java.util.EventObject;
+import bus.EventBus;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import picocli.CommandLine;
+import service.MaintenanceService;
+import service.OccupationService;
+import service.RoomService;
+import storage.RoomFile;
+import storage.RoomStorage;
 
 @CommandLine.Command(
     name = "hospital-event-manager",
@@ -10,11 +17,8 @@ import picocli.CommandLine;
 
 public class Main implements Runnable{
 
-    private bus.EventBus bus = new bus.EventBus();
-    private service.MaintenanceService maintenanceService = new service.MaintenanceService(bus);
-    private service.OccupationService occupationService = new service.OccupationService(bus);
-    private service.RoomService roomService = new service.RoomService(bus);
-    
+    private final RoomFile roomFile = new RoomFile(Path.of("rooms.properties"));
+
     @CommandLine.Option(names = "--event", paramLabel = "E",
         defaultValue = "view",
         description = "Event type (default value: ${DEFAULT-VALUE})"
@@ -40,28 +44,26 @@ public class Main implements Runnable{
         )
     private String tertiaryInfo;
 
-    @Override 
-    /*public void run() {
-        //view, setup, clear, checkin, maintenance
-        if (this.eventType.equals("view")) {
-            //create view event TODO
-            roomService.view();
-        } else if (this.eventType.equals("setup") || this.eventType.equals("clear")) {
-            //create event TODO
-
-        } else if (this.eventType.equals("checkin") || this.eventType.equals("maintenance")) {
-            //create event TODO
-
-        } else {
-            throw new IllegalArgumentException("Invalid Input or Event");
-        }
-        //publish event to bus TODO
-    }*/
+    @Override
     public void run() {
+        try {
+            if (eventType.equals("view")) {
+                new RoomService(new EventBus(), roomFile.load()).view();
+            } else {
+                roomFile.update(this::execute);
+            }
+        } catch (IOException error) {
+            throw new UncheckedIOException("Could not access room data: " + error.getMessage(), error);
+        }
+    }
+
+    private void execute(RoomStorage storage) {
+        EventBus bus = new EventBus();
+        MaintenanceService maintenanceService = new MaintenanceService(bus);
+        OccupationService occupationService = new OccupationService(bus);
+        RoomService roomService = new RoomService(bus, storage);
+
         switch (this.eventType) {
-            case "view":
-                roomService.view();
-                break;
             case "setup":
                 roomService.setup(room);
                 break;

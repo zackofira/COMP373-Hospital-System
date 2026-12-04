@@ -1,1 +1,4 @@
 target/
+/rooms.properties
+/rooms.properties.lock
+/.rooms-*.tmp
