@@ -9,6 +9,11 @@ import picocli.CommandLine;
 )
 
 public class Main implements Runnable{
+
+    private bus.EventBus bus = new bus.EventBus();
+    private service.MaintenanceService maintenanceService = new service.MaintenanceService(bus);
+    private service.OccupationService occupationService = new service.OccupationService(bus);
+    private service.RoomService roomService = new service.RoomService(bus);
     
     @CommandLine.Option(names = "--event", paramLabel = "E",
         defaultValue = "view",
@@ -36,11 +41,11 @@ public class Main implements Runnable{
     private String tertiaryInfo;
 
     @Override 
-    public void run() {
+    /*public void run() {
         //view, setup, clear, checkin, maintenance
         if (this.eventType.equals("view")) {
             //create view event TODO
-
+            roomService.view();
         } else if (this.eventType.equals("setup") || this.eventType.equals("clear")) {
             //create event TODO
 
@@ -51,6 +56,33 @@ public class Main implements Runnable{
             throw new IllegalArgumentException("Invalid Input or Event");
         }
         //publish event to bus TODO
+    }*/
+    public void run() {
+        switch (this.eventType) {
+            case "view":
+                roomService.view();
+                break;
+            case "setup":
+                roomService.setup(room);
+                break;
+            case "clear":
+                roomService.clearRoom(room);
+                break;
+            case "checkin":
+                occupationService.requestPatient(room, secondaryInfo, tertiaryInfo);
+                break;
+            case "beginmaintenance":
+                maintenanceService.requestMaintenance(room, secondaryInfo, tertiaryInfo);
+                break;
+            case "checkout":
+                occupationService.clearPatient(room);
+                break;
+            case "endmaintenance":
+                maintenanceService.clearMaintenance(room);
+                break;
+            default:
+                throw new IllegalArgumentException("Invalid Input or Event");
+        }
     }
 
     public static void main(String[] args) {
